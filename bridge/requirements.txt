@@ -1,0 +1,6 @@
+# MQTT mode (default bridge) — MIT-compatible deps
+paho-mqtt>=2.0,<3.0
+
+# Direct mode (`direct` profile). meshtastic-python is GPL-3.0; see
+# bridge_direct.py header before vendoring or redistributing.
+meshtastic>=2.5,<3.0

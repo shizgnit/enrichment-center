@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aperture Science — Enrichment Center</title>
+<meta name="description" content="Offline knowledge portal for the local mesh network.">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"></div>
+  <p class="org">Aperture Science</p>
+  <h1>Enrichment Center</h1>
+  <p class="tagline">This Enrichment Center is committed to the well-being of
+  all members of the community.</p>
+</header>
+
+<main class="cards">
+  <a class="card" href="#">
+    <h2>Knowledge Library</h2>
+    <p>Wikipedia, iFixit repair guides, survival references and more —
+    full-text search, no internet required.</p>
+    <span class="loc" data-port="8081">:8081</span>
+  </a>
+
+  <a class="card" href="#">
+    <h2>Offline Maps</h2>
+    <p>Street-level maps of the region, rendered from OpenStreetMap data.</p>
+    <span class="loc" data-port="8082">:8082</span>
+  </a>
+
+  <a class="card" href="/content/">
+    <h2>Document Archive</h2>
+    <p>Public-domain preparedness, canning, first-aid and survival manuals.</p>
+    <span class="loc">/content/</span>
+  </a>
+
+  <div class="card">
+    <h2>Mesh Status</h2>
+    <p id="mesh-status">Querying the enrichment center&hellip;</p>
+    <span class="loc">live</span>
+  </div>
+</main>
+
+<footer>
+  <p class="quote">&ldquo;We do what we must, because we can.&rdquo;</p>
+  <p class="small">The enclosure is complete. You are safe inside.</p>
+</footer>
+
+<script>
+(function () {
+  // Point service cards at this host (services run on sibling ports)
+  var host = location.hostname || "localhost";
+  document.querySelectorAll(".loc[data-port]").forEach(function (el) {
+    var card = el.closest("a.card");
+    if (card) card.href = "http://" + host + ":" + el.dataset.port + "/";
+  });
+
+  function refreshStatus() {
+    fetch("/status/status.json", { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      })
+      .then(function (s) {
+        var lines = [];
+        lines.push((s.node_count || 0) + " node" + ((s.node_count === 1) ? "" : "s") + " heard recently");
+        if (s.source) lines.push("source: " + s.source);
+        if (s.generated_at) lines.push("updated: " + new Date(s.generated_at * 1000).toLocaleTimeString());
+        (s.nodes || []).slice(0, 6).forEach(function (n) {
+          lines.push("\u2022 " + (n.long_name || n.id));
+        });
+        document.getElementById("mesh-status").textContent = lines.join(" \u00b7 ");
+      })
+      .catch(function () {
+        document.getElementById("mesh-status").textContent =
+          "No mesh status available (bridge offline?).";
+      });
+  }
+
+  refreshStatus();
+  setInterval(refreshStatus, 30000);
+})();
+</script>
+</body>
+</html>

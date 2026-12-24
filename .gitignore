@@ -1,0 +1,18 @@
+# Local environment / secrets
+.env
+
+# Runtime data (ZIM files, map tiles, mesh status, broker state)
+data/*
+!data/README.md
+
+# Downloaded documents stay out of git (fetch via scripts/fetch-content.sh)
+site/content/pdfs/*
+!site/content/pdfs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS noise
+.DS_Store

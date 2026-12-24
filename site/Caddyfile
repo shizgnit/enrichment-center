@@ -1,0 +1,23 @@
+:80 {
+	encode gzip
+
+	# Document library (PDFs etc.) — mounted read-only from ./site/content
+	handle_path /content/* {
+		root * /srv/content
+		file_server browse
+	}
+
+	# Live mesh status written by the bridge — never cache
+	handle /status/* {
+		root * /srv/status
+		file_server
+		header Cache-Control "no-store"
+	}
+
+	# Everything else: the static portal
+	handle {
+		root * /srv
+		file_server
+		try_files {path} /index.html
+	}
+}

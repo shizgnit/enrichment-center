@@ -1,0 +1,89 @@
+# Enrichment Center — offline knowledge portal stack
+# "We do what we must, because we can."
+
+name: enrichment-center
+
+services:
+  # Aperture-branded landing page + document library + mesh status
+  site:
+    build: ./site
+    container_name: ec-site
+    restart: unless-stopped
+    ports:
+      - "${SITE_PORT:-8080}:80"
+    volumes:
+      - ./site/content:/srv/content:ro
+      - ./data/status:/srv/status:ro
+
+  # Full-text searchable offline library (Wikipedia, iFixit, Gutenberg, ...).
+  # Drop .zim files into ./data/zim — see site/content/MANIFEST.md
+  kiwix:
+    image: ghcr.io/kiwix/kiwix-serve:latest
+    container_name: ec-kiwix
+    restart: unless-stopped
+    ports:
+      - "${KIWIX_PORT:-8081}:8080"
+    volumes:
+      - ./data/zim:/data:ro
+    command: ["*.zim"]
+
+  # Offline map tiles. Put region.mbtiles in ./data/maps (Geofabrik extract
+  # -> tilemaker). See docs/ARCHITECTURE.md
+  tiles:
+    image: maptiler/tileserver-gl:v4.11.1
+    container_name: ec-tiles
+    restart: unless-stopped
+    ports:
+      - "${TILES_PORT:-8082}:8080"
+    volumes:
+      - ./data/maps:/data:ro
+
+  # MQTT broker for the Meshtastic firmware bridge (LAN only — see config/)
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: ec-mosquitto
+    restart: unless-stopped
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./data/mosquitto:/mosquitto/data
+
+  # Summarizes heard mesh nodes into data/status/status.json (MIT)
+  bridge:
+    build: ./bridge
+    container_name: ec-bridge
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_TOPIC_FILTER: "${MQTT_TOPIC_FILTER:-msh/#}"
+      STATUS_FILE: /status/status.json
+      STATUS_INTERVAL: "${STATUS_INTERVAL:-30}"
+      REDACT_POSITIONS: "${REDACT_POSITIONS:-true}"
+    volumes:
+      - ./data/status:/status
+
+  # EXPERIMENTAL: talk to a radio directly (USB serial or WiFi TCP) instead
+  # of via the firmware MQTT bridge. Uses GPL-3.0 meshtastic-python — see
+  # bridge/bridge_direct.py. Do not run alongside `bridge`.
+  # Enable with:  docker compose --profile direct up -d
+  bridge-direct:
+    profiles: ["direct"]
+    build: ./bridge
+    container_name: ec-bridge-direct
+    restart: unless-stopped
+    environment:
+      MESHTASTIC_CONNECTION: "${MESHTASTIC_CONNECTION:-tcp}"
+      MESHTASTIC_HOST: "${MESHTASTIC_HOST:-}"
+      MESHTASTIC_TCP_PORT: "${MESHTASTIC_TCP_PORT:-4403}"
+      MESHTASTIC_DEVICE: "${MESHTASTIC_DEVICE:-/dev/ttyUSB0}"
+      STATUS_FILE: /status/status.json
+      STATUS_INTERVAL: "${STATUS_INTERVAL:-30}"
+      REDACT_POSITIONS: "${REDACT_POSITIONS:-true}"
+    volumes:
+      - ./data/status:/status
+      # USB radios: uncomment and adjust the device path
+      # devices:
+      #   - "${MESHTASTIC_DEVICE:-/dev/ttyUSB0}:${MESHTASTIC_DEVICE:-/dev/ttyUSB0}"
+    command: ["python", "bridge_direct.py"]

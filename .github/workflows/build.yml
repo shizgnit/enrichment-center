@@ -1,0 +1,24 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate compose config
+        run: docker compose config -q
+
+      - name: Build site image
+        run: docker build -t enrichment-center-site ./site
+
+      - name: Build bridge image
+        run: docker build -t enrichment-center-bridge ./bridge
+
+      - name: Lint shell scripts
+        run: bash -n scripts/fetch-content.sh
