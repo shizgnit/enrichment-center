@@ -57,7 +57,7 @@ notes, and mesh-hygiene rules.
 ## Quick start
 
 ```bash
-git clone https://github.com/<you>/enrichment-center && cd enrichment-center
+git clone https://github.com/shizgnit/enrichment-center && cd enrichment-center
 cp .env.example .env
 make fetch-content     # optional: download public-domain reference PDFs
 make build
